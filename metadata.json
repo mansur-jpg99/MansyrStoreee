@@ -1,0 +1,6 @@
+{
+  "name": "MansyrStoree",
+  "description": "MansyrStoree — Premium Account & Digital Service. Marketplace produk digital terpercaya untuk akun premium, layanan AI, aplikasi editing, streaming, musik, dan produktivitas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
