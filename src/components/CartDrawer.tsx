@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
-  Loader2,
   Minus,
   Plus,
   ShoppingBag,
@@ -19,7 +18,10 @@ import {
   PAYMENT_METHODS,
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
+  createLocalOrderNumber,
   formatIDR,
+  openWhatsAppDirect,
+  syncOrderBestEffort,
 } from '../utils/format.ts';
 import { ProductIcon } from './ProductIcon.tsx';
 import { WhatsAppIcon } from './WhatsAppIcon.tsx';
@@ -51,7 +53,6 @@ export function CartDrawer({
   const [customerWhatsapp, setCustomerWhatsapp] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [confirmedReview, setConfirmedReview] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [completedOrder, setCompletedOrder] = useState<{
     order: OrderRecord;
@@ -75,7 +76,7 @@ export function CartDrawer({
   const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const targetWaNumber = adminWhatsapp || ADMIN_WHATSAPP_NUMBER;
 
-  const handleCheckoutSubmit = async (e: React.FormEvent) => {
+  const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -96,57 +97,59 @@ export function CartDrawer({
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName: customerName.trim(),
-          customerWhatsapp: customerWhatsapp.trim(),
-          paymentMethod,
-          items: items.map((item) => ({
-            productId: item.productId,
-            packageId: item.packageId,
-            quantity: item.quantity,
-          })),
-        }),
-      });
+    const trimmedName = customerName.trim();
+    const trimmedWa = customerWhatsapp.trim();
 
-      const data = (await response.json()) as {
-        error?: string;
-        order?: OrderRecord;
-        adminWhatsapp?: string;
-      };
+    const messageText = buildWhatsAppOrderMessage({
+      customerName: trimmedName,
+      customerWhatsapp: trimmedWa,
+      paymentMethod,
+      items,
+      total: subtotal,
+    });
 
-      if (!response.ok || !data.order) {
-        setErrorMsg(data.error || 'Gagal memproses pesanan. Silakan periksa kembali item Anda.');
-        return;
-      }
+    const whatsappUrl = buildWhatsAppUrl(targetWaNumber, messageText);
+    openWhatsAppDirect(whatsappUrl);
 
-      const messageText = buildWhatsAppOrderMessage({
-        customerName: customerName.trim(),
-        customerWhatsapp: customerWhatsapp.trim(),
-        paymentMethod,
-        items,
-        total: data.order.total,
-      });
+    const localOrder: OrderRecord = {
+      id: `ord-${Date.now()}`,
+      orderNumber: createLocalOrderNumber(),
+      customerName: trimmedName,
+      customerWhatsapp: trimmedWa,
+      paymentMethod,
+      items: items.map((item) => ({
+        productId: item.productId,
+        productName: item.productName,
+        packageId: item.packageId,
+        packageName: item.packageName,
+        duration: item.duration,
+        unitPrice: item.unitPrice,
+        quantity: item.quantity,
+        subtotal: item.unitPrice * item.quantity,
+      })),
+      total: subtotal,
+      status: 'Menunggu Konfirmasi',
+      createdAt: new Date().toISOString(),
+    };
 
-      const whatsappUrl = buildWhatsAppUrl(data.adminWhatsapp || targetWaNumber, messageText);
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    syncOrderBestEffort({
+      customerName: trimmedName,
+      customerWhatsapp: trimmedWa,
+      paymentMethod,
+      items: items.map((item) => ({
+        productId: item.productId,
+        packageId: item.packageId,
+        quantity: item.quantity,
+      })),
+    });
 
-      setCompletedOrder({
-        order: data.order,
-        whatsappUrl,
-        messageText,
-      });
-      onClearCart();
-      setConfirmedReview(false);
-    } catch {
-      setErrorMsg('Terjadi gangguan jaringan saat menyimpan pesanan. Silakan coba lagi.');
-    } finally {
-      setSubmitting(false);
-    }
+    setCompletedOrder({
+      order: localOrder,
+      whatsappUrl,
+      messageText,
+    });
+    onClearCart();
+    setConfirmedReview(false);
   };
 
   const handleCopyMessage = async () => {
@@ -481,21 +484,11 @@ export function CartDrawer({
             <button
               type="submit"
               form="whatsapp-checkout-form"
-              disabled={submitting}
               aria-label="Order via WhatsApp - Pesan Sekarang"
-              className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#1EBE5D] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#1EBE5D]"
             >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Membuat Pesanan...</span>
-                </>
-              ) : (
-                <>
-                  <WhatsAppIcon className="h-5 w-5" />
-                  <span>Pesan Sekarang · {formatIDR(subtotal)}</span>
-                </>
-              )}
+              <WhatsAppIcon className="h-5 w-5" />
+              <span>Pesan Sekarang · {formatIDR(subtotal)}</span>
             </button>
           </div>
         )}
