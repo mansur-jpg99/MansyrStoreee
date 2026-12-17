@@ -24,11 +24,12 @@ export function Footer({ settings, productCount, onNavigate }: FooterProps) {
           {/* Brand Identity */}
           <div className="md:col-span-5">
             <p className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight text-white">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#CDF22B] text-sm font-black text-[#111111]"
-              >
-                M
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5">
+                <img
+                  src="/assets/aistudio/Mansyr_Storeee_Bubble_Logo_e915d850.png"
+                  alt="Logo MansyrStoree"
+                  className="h-full w-full object-contain select-none"
+                />
               </span>
               <span>
                 Mansyr<span className="text-[#CDF22B]">Storee</span>

@@ -43,11 +43,12 @@ export function Navbar({
           onClick={() => onNavigate('products')}
           className="inline-flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E45FB]"
         >
-          <span
-            aria-hidden="true"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E45FB] text-base font-extrabold text-white shadow-xs"
-          >
-            M
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-0.5 shadow-xs">
+            <img
+              src="/assets/aistudio/Mansyr_Storeee_Bubble_Logo_e915d850.png"
+              alt="Logo MansyrStoree"
+              className="h-full w-full object-contain select-none"
+            />
           </span>
           <span className="text-xl font-extrabold tracking-tight text-[#111111] dark:text-white">
             MansyrStoree
